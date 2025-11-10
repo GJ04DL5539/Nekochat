@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neko Chat AI</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      background-color: #fff0f5;
+      font-family: "Work Sans", sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      background-color: #ffe6f0;
+      padding: 15px;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #ff66a3;
+    }
+
+    #chat {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      background-color: #fff;
+      border-top: 1px solid #ffd6eb;
+      border-bottom: 1px solid #ffd6eb;
+    }
+
+    .message {
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      max-width: 80%;
+      word-wrap: break-word;
+    }
+
+    .user { 
+      background-color: #ffe6f0; 
+      color: #d6006c; 
+      align-self: flex-end;
+    }
+
+    .bot { 
+      background-color: #fff0f5; 
+      color: #ff3399; 
+      align-self: flex-start; 
+    }
+
+    #input-container {
+      display: flex;
+      padding: 10px;
+      background-color: #ffe6f0;
+      gap: 10px;
+    }
+
+    #input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ffb3cc;
+      font-size: 1rem;
+    }
+
+    #send {
+      padding: 10px 20px;
+      background-color: #ff66a3;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    #send:hover {
+      background-color: #ff3399;
+    }
+
+    .typing {
+      font-style: italic;
+      color: #ff3399;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>Neko-chan!</header>
+  <div id="chat"></div>
+
+  <div id="input-container">
+    <input type="text" id="input" placeholder="Type a message..." />
+    <button id="send">Send</button>
+  </div>
+
+  <script>
+    // hi
+    const API_URL = "https://huggingface.co/spaces/lecorner/neko-ai/api/predict/";
+
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('input');
+    const send = document.getElementById('send');
+
+    async function sendMessage(message) {
+      // Show user message
+      const userMsg = document.createElement('div');
+      userMsg.classList.add('message', 'user');
+      userMsg.textContent = message;
+      chat.appendChild(userMsg);
+      chat.scrollTop = chat.scrollHeight;
+
+      // Show typing indicator
+      const typingMsg = document.createElement('div');
+      typingMsg.classList.add('typing');
+      typingMsg.textContent = "Neko chan is typing!...";
+      chat.appendChild(typingMsg);
+      chat.scrollTop = chat.scrollHeight;
+
+      try {
+        // POST message to Space API
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: [message] })
+        });
+
+        const data = await response.json();
+        const botReply = data?.data?.[0] || "Oops! Something went wrong.";
+
+        // Remove typing indicator
+        chat.removeChild(typingMsg);
+
+        // Show bot reply
+        const botMsg = document.createElement('div');
+        botMsg.classList.add('message', 'bot');
+        botMsg.textContent = botReply;
+        chat.appendChild(botMsg);
+        chat.scrollTop = chat.scrollHeight;
+
+      } catch (error) {
+        console.error(error);
+        chat.removeChild(typingMsg);
+        const errorMsg = document.createElement('div');
+        errorMsg.classList.add('message', 'bot');
+        errorMsg.textContent = "Oops! Something went wrong.";
+        chat.appendChild(errorMsg);
+        chat.scrollTop = chat.scrollHeight;
+      }
+    }
+
+    send.addEventListener('click', () => {
+      const msg = input.value.trim();
+      if (msg) {
+        sendMessage(msg);
+        input.value = "";
+      }
+    });
+
+    input.addEventListener('keypress', (e) => {
+      if (e.key === "Enter") send.click();
+    });
+  </script>
+</body>
+</html>
